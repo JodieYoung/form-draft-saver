@@ -233,11 +233,20 @@
       </div>
     </div>
 
+    <div class="card" style="border:2px solid #dc2626;">
+      <div class="card-title" style="color:#dc2626;">⚠️ 重要：书签必须通过「地址栏」触发，直接点书签栏/书签列表无效！</div>
+      <div class="card-desc">
+        新版 Chrome / Safari 出于安全考虑，<b>禁止直接点击书签栏图标或书签列表项来执行 <code>javascript:</code> 代码</b>，
+        点了没有任何反应就是这个原因（不是脚本坏了，也不是网络问题）。正确触发方式是：<b>在浏览器地址栏输入书签名称，
+        从下拉联想里选中这个书签后按回车</b>，这样才能真正执行。下面第③步会详细演示。
+      </div>
+    </div>
+
     <div class="card">
-      <div class="card-title">③ 按系统安装书签</div>
+      <div class="card-title">③ 按系统安装 + 正确触发书签</div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="ios">🍎 iOS (Safari)</button>
-        <button class="tab-btn" data-tab="android">🤖 Android</button>
+        <button class="tab-btn" data-tab="android">🤖 Android / Chrome</button>
       </div>
 
       <div class="tab-panel active" id="tab-ios">
@@ -245,33 +254,78 @@
           <div class="step"><b>用 Safari</b> 打开本页面（其他浏览器无法添加书签到 Safari）
             <div class="step-sub">iOS 只有 Safari 支持完整的书签栏功能</div>
           </div>
-          <div class="step">点击上方 <b>"💾 表单草稿工具"</b> 长按 → 选择「拷贝链接」
-            <div class="step-sub">或直接点「复制代码」按钮</div>
+          <div class="step">先点「复制代码」按钮，复制完整的 <code>javascript:...</code> 代码</div>
+          <div class="step">点击 Safari 底部 <b>分享按钮</b>（方框+向上箭头）→「添加书签」，名称建议改成好记的
+            <b>「草稿工具」</b>三个字，方便下一步搜索
           </div>
-          <div class="step">点击 Safari 底部 <b>分享按钮</b>（方框+向上箭头）→「添加书签」
+          <div class="step">保存后，进入 Safari「书签」列表 → 找到刚才的书签 → 点右下角「编辑」→ 点这个书签 → 把网址栏内容全部删除，
+            粘贴刚才复制的代码 → 点「完成」保存
           </div>
-          <div class="step">保存后，找到刚才新建的书签 → 点右侧「编辑」→ 把网址替换为刚才复制的代码 → 保存
-            <div class="step-sub">iOS 不支持直接拖拽生成 javascript: 书签，必须用「先建书签再改网址」的方式</div>
+          <div class="step" style="background:#fef2f2;border-radius:8px;">
+            <b style="color:#dc2626;">关键步骤：</b>打开需要保存草稿的表单网页后，<b>点击 Safari 顶部地址栏</b>，输入书签名称
+            <b>「草稿工具」</b>，Safari 会在下拉建议里显示这个书签，<b>点这条建议</b>（不是直接按回车搜索），即可触发悬浮球
+            <div class="step-sub">直接从「书签」列表页点开是没用的，必须走地址栏联想这条路径</div>
           </div>
-          <div class="step">打开需要保存草稿的表单网页，点收藏夹里的该书签即可唤出工具条</div>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-android">
         <div class="steps">
-          <div class="step">用 <b>Chrome</b>（或其他常规浏览器）打开本页面</div>
-          <div class="step">直接把 <b>"💾 表单草稿工具"</b> 按钮拖动到浏览器书签栏
-            <div class="step-sub">若书签栏未显示，可先在浏览器设置里打开"显示书签栏"</div>
+          <div class="step">用 <b>Chrome</b> 打开本页面，点「复制代码」按钮复制完整的 <code>javascript:...</code> 代码</div>
+          <div class="step">打开 Chrome 菜单（右上角 ⋮）→「书签」→「添加书签」（或长按「💾 表单草稿工具」链接选「复制链接」后手动新建）
+            <div class="step-sub">名称建议改成好记的关键词，比如 <b>「草稿工具」</b>，网址粘贴刚才复制的代码</div>
           </div>
-          <div class="step">如果浏览器不支持拖拽添加，可手动新建书签：
-            <div class="step-sub">浏览器菜单 →「书签」→「添加书签」，名称随意填，网址粘贴「复制代码」的内容</div>
+          <div class="step" style="background:#fef2f2;border-radius:8px;">
+            <b style="color:#dc2626;">关键步骤（必看）：</b>打开需要保存草稿的表单网页后，<b>点击 Chrome 顶部地址栏</b>，
+            输入书签名称关键词（如「草稿工具」），Chrome 会在下拉联想列表中显示这个书签条目（带⭐书签图标），
+            <b>点击这条联想结果</b>，即可在当前页面执行脚本、唤出右下角悬浮球
+            <div class="step-sub">⚠️ 直接在书签栏 / 书签管理页里点击书签是无效的——新版 Chrome
+              出于安全策略屏蔽了这种直接点击触发 javascript: 书签的方式，这也是你按之前步骤"点击后无任何反应"的根本原因</div>
           </div>
-          <div class="step">打开需要保存草稿的表单网页，点书签栏里的该书签即可唤出工具条</div>
           <div class="step">
             如果你使用 <b>Kiwi Browser</b>，也可以直接把桌面版 Chrome 插件目录（本项目根目录）以
-            「开发者模式 → 加载已解压的扩展程序」的方式安装，功能与电脑端完全一致
+            「开发者模式 → 加载已解压的扩展程序」的方式安装，功能与电脑端完全一致，无需处理书签触发问题
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="card" style="border:2px solid #f59e0b;">
+      <div class="card-title">🔧 先在本页测试书签是否能正常触发</div>
+      <div class="card-desc">
+        按上面步骤把书签装好后，<b>不用急着去表单页面测试</b>，先回到本页面（<code>install.html</code>），
+        点一下地址栏、输入书签名称（如「草稿工具」）、点联想结果触发。如果本页面右下角能弹出悬浮球，
+        说明书签本身没问题；如果本页正常但表单页面不行，则是表单页面的安全策略限制导致的。
+      </div>
+      <div class="steps">
+        <div class="step">确认书签网址是<b>完整粘贴</b>的 <code>javascript:</code> 代码，前后没有被截断或多出换行/空格
+          <div class="step-sub">可以重新点「复制代码」，删除书签重新新建一次</div>
+        </div>
+        <div class="step">该企业内部表单页面可能设置了 <b>CSP（内容安全策略）</b>，限制加载外部域名的脚本文件，
+          导致即使书签被正确触发，脚本请求本身也被浏览器拦截
+          <div class="step-sub">排查方法：在表单页面地址栏正确触发书签后，打开 Chrome 菜单 →「更多工具」→
+            「开发者工具」查看 Console，如果看到 <code>Refused to load the script...Content Security Policy</code>
+            字样，说明是该网站的安全策略限制，需要使用下方的「内联版书签」</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="border:2px solid #7c3aed;">
+      <div class="card-title" style="color:#7c3aed;">🛡️ 内联版书签（绕开外部脚本加载限制，代码更长但更稳）</div>
+      <div class="card-desc">
+        标准版书签点击后会向 <code>jodieyoung.github.io</code> 发起网络请求加载脚本，如果表单所在网站的安全策略
+        (CSP) 限制了外部脚本来源，这个请求会被静默拦截、毫无提示。<b>内联版</b>把完整功能代码直接打包进书签网址本身，
+        触发时<b>不产生任何网络请求</b>，可以绕开这类限制。代码长度约 7-8 万字符，多数浏览器可以正常保存，
+        少数浏览器可能提示网址过长。
+      </div>
+      <div class="bookmark-row">
+        <button class="btn-copy" id="btnCopyInline" style="flex:1;background:#7c3aed;color:#fff;border:none;">
+          📋 复制内联版书签代码
+        </button>
+      </div>
+      <div class="notice">
+        安装方式与上面第③步完全一致（新建书签 → 网址粘贴这段代码 → 通过<b>地址栏联想</b>触发），
+        只是网址内容换成了这段更长的内联代码。
       </div>
     </div>
 
@@ -307,6 +361,7 @@
   var scriptUrlInput = document.getElementById('scriptUrl');
   var bmSave = document.getElementById('bmSave');
   var btnCopy = document.getElementById('btnCopy');
+  var btnCopyInline = document.getElementById('btnCopyInline');
   var toast = document.getElementById('toast');
 
   function buildBookmarklet(url) {
@@ -369,6 +424,39 @@
       showToast('❌ 复制失败，请手动选择代码');
     }
     document.body.removeChild(ta);
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(successMsg);
+      }).catch(function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  // 内联版：实时拉取 form-draft-mobile.js 全部源码，直接打包进 javascript: 书签，
+  // 触发时不产生任何网络请求，可绕开目标站点 CSP 对外部脚本来源的限制
+  if (btnCopyInline) {
+    btnCopyInline.addEventListener('click', function () {
+      var url = 'form-draft-mobile.js?t=' + Date.now();
+      btnCopyInline.disabled = true;
+      var oldText = btnCopyInline.textContent;
+      btnCopyInline.textContent = '⏳ 正在生成...';
+      fetch(url).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).then(function (source) {
+        var code = 'javascript:' + encodeURIComponent(source).replace(/'/g, '%27');
+        copyText(code, '✅ 已复制内联版书签代码（约 ' + Math.round(code.length / 1000) + 'KB），可粘贴到书签网址栏');
+      }).catch(function (e) {
+        showToast('❌ 生成失败：' + (e && e.message ? e.message : '请检查网络后重试'));
+      }).then(function () {
+        btnCopyInline.disabled = false;
+        btnCopyInline.textContent = oldText;
+      });
+    });
   }
 
   // Tabs

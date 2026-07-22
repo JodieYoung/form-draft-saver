@@ -1610,8 +1610,16 @@
 
   // ========================= 初始化 =========================
 
-  injectStyles();
-  createBar();
-  showToastMsg('🧰 表单草稿工具已加载', 'info');
+  try {
+    injectStyles();
+    createBar();
+    showToastMsg('🧰 表单草稿工具已加载', 'info');
+  } catch (e) {
+    // 兜底：任何初始化异常都要让用户看得到，而不是静默失败（悬浮球不出现且无任何提示）
+    try {
+      alert('[表单草稿工具] 初始化失败：' + (e && e.message ? e.message : e));
+    } catch (e2) { /* ignore */ }
+    console.error('[FormDraftMobile] 初始化失败:', e);
+  }
 
 })();
