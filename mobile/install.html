@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>表单草稿保存 · 手机版安装</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8;
+    color: #1a1a2e;
+    line-height: 1.6;
+    padding-bottom: 40px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #fff;
+    padding: 32px 20px 28px;
+    text-align: center;
+  }
+  .hero-icon { font-size: 40px; margin-bottom: 8px; }
+  .hero-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .hero-sub { font-size: 13px; opacity: 0.9; }
+
+  .container { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px 16px;
+    margin-top: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-desc { font-size: 13px; color: #5f6368; margin-bottom: 12px; }
+
+  .notice {
+    background: #fef7e0;
+    border: 1px solid #fce8b2;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #7a5c00;
+    margin-top: 16px;
+  }
+  .notice b { color: #92620a; }
+
+  label.field-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3c4043;
+    margin-bottom: 6px;
+    margin-top: 12px;
+  }
+  input.field-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1a1a2e;
+    background: #fff;
+  }
+  input.field-input:focus { outline: none; border-color: #2563eb; }
+
+  .bookmark-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px dashed #dadce0;
+    border-radius: 10px;
+  }
+  .bookmark-link {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .bookmark-link.save { background: #2563eb; }
+  .bookmark-link.restore { background: #16a34a; }
+
+  .btn-copy {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #dadce0;
+    background: #fff;
+    font-size: 12px;
+    color: #3c4043;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-copy:active { background: #f1f3f4; }
+
+  .steps { counter-reset: step; margin-top: 4px; }
+  .step {
+    position: relative;
+    padding: 10px 0 10px 34px;
+    font-size: 13px;
+    color: #1a1a2e;
+    border-bottom: 1px solid #f1f3f4;
+  }
+  .step:last-child { border-bottom: none; }
+  .step::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step b { color: #2563eb; }
+  .step .step-sub { color: #5f6368; font-size: 12px; margin-top: 3px; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 0;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid #dadce0;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5f6368;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .feature-list { list-style: none; font-size: 13px; }
+  .feature-list li {
+    padding: 6px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .feature-list li::before { content: "✅"; flex-shrink: 0; }
+
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #16a34a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+  <div class="hero">
+    <div class="hero-icon">📱</div>
+    <div class="hero-title">表单草稿保存 · 手机版</div>
+    <div class="hero-sub">无需安装任何 App / 插件，iOS Safari 与 Android 浏览器均可使用</div>
+  </div>
+
+  <div class="container">
+
+    <div class="card">
+      <div class="card-title">① 部署脚本文件</div>
+      <div class="card-desc">
+        手机浏览器书签需要通过一个<b>可公网访问的 HTTPS 链接</b>加载脚本。
+        请先把 <code>mobile/form-draft-mobile.js</code> 部署到你的静态服务器 / OSS / GitHub Pages 等任意可公网访问的地方，
+        然后把完整链接填入下方输入框（会自动生成书签代码）。
+      </div>
+      <label class="field-label">脚本文件的公网访问地址</label>
+      <input class="field-input" id="scriptUrl" type="url"
+        placeholder="例如：https://your-domain.com/mobile/form-draft-mobile.js"
+        value="https://JodieYoung.github.io/form-draft-saver/mobile/form-draft-mobile.js">
+    </div>
+
+    <div class="card">
+      <div class="card-title">② 生成书签</div>
+      <div class="card-desc">下方两个按钮即为可安装的书签（书签"网址"，不是普通链接）。</div>
+
+      <div class="bookmark-row">
+        <a class="bookmark-link save" id="bmSave" href="javascript:void(0)">💾 表单草稿工具</a>
+        <button class="btn-copy" id="btnCopy">复制代码</button>
+      </div>
+
+      <div class="notice">
+        <b>为什么只有一个书签？</b> 打开工具后会在页面右下角出现一个悬浮球，点开后有"保存草稿 / 恢复草稿 / 清除草稿"三个按钮，
+        一个书签即可完成全部操作，避免手机上管理多个书签的麻烦。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">③ 按系统安装书签</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="ios">🍎 iOS (Safari)</button>
+        <button class="tab-btn" data-tab="android">🤖 Android</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-ios">
+        <div class="steps">
+          <div class="step"><b>用 Safari</b> 打开本页面（其他浏览器无法添加书签到 Safari）
+            <div class="step-sub">iOS 只有 Safari 支持完整的书签栏功能</div>
+          </div>
+          <div class="step">点击上方 <b>"💾 表单草稿工具"</b> 长按 → 选择「拷贝链接」
+            <div class="step-sub">或直接点「复制代码」按钮</div>
+          </div>
+          <div class="step">点击 Safari 底部 <b>分享按钮</b>（方框+向上箭头）→「添加书签」
+          </div>
+          <div class="step">保存后，找到刚才新建的书签 → 点右侧「编辑」→ 把网址替换为刚才复制的代码 → 保存
+            <div class="step-sub">iOS 不支持直接拖拽生成 javascript: 书签，必须用「先建书签再改网址」的方式</div>
+          </div>
+          <div class="step">打开需要保存草稿的表单网页，点收藏夹里的该书签即可唤出工具条</div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-android">
+        <div class="steps">
+          <div class="step">用 <b>Chrome</b>（或其他常规浏览器）打开本页面</div>
+          <div class="step">直接把 <b>"💾 表单草稿工具"</b> 按钮拖动到浏览器书签栏
+            <div class="step-sub">若书签栏未显示，可先在浏览器设置里打开"显示书签栏"</div>
+          </div>
+          <div class="step">如果浏览器不支持拖拽添加，可手动新建书签：
+            <div class="step-sub">浏览器菜单 →「书签」→「添加书签」，名称随意填，网址粘贴「复制代码」的内容</div>
+          </div>
+          <div class="step">打开需要保存草稿的表单网页，点书签栏里的该书签即可唤出工具条</div>
+          <div class="step">
+            如果你使用 <b>Kiwi Browser</b>，也可以直接把桌面版 Chrome 插件目录（本项目根目录）以
+            「开发者模式 → 加载已解压的扩展程序」的方式安装，功能与电脑端完全一致
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">④ 使用方法</div>
+      <ul class="feature-list">
+        <li>打开表单页面并填写内容，点击书签唤出右下角悬浮球</li>
+        <li>点悬浮球展开面板，点「💾 保存草稿」即可保存当前所有已填写字段（含图片）</li>
+        <li>刷新页面或重新进入后，点书签 →「🔄 恢复草稿」自动填回内容</li>
+        <li>图片会尝试自动恢复到上传组件；如组件不认领，则在原位置显示可点击查看的缩略图，不会丢失</li>
+        <li>不再需要草稿时点「🗑️ 清除草稿」</li>
+        <li>草稿保存在手机浏览器的 localStorage 中，仅本机可见，72 小时后自动视为过期</li>
+      </ul>
+    </div>
+
+    <div class="notice">
+      <b>关于兼容性：</b> iOS 上所有浏览器（Safari / Chrome for iOS / Edge for iOS 等）内核均为 WebKit，
+      书签小程序在其中通用；Android 上主流浏览器（Chrome / 各厂商浏览器）通常也都支持书签小程序。
+      少数浏览器出于安全策略会限制 <code>javascript:</code> 书签的执行，如遇到点击书签无反应，
+      请换用系统自带浏览器或 Chrome 重试。
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEFAULT_SCRIPT_URL = 'https://JodieYoung.github.io/form-draft-saver/mobile/form-draft-mobile.js';
+
+  var scriptUrlInput = document.getElementById('scriptUrl');
+  var bmSave = document.getElementById('bmSave');
+  var btnCopy = document.getElementById('btnCopy');
+  var toast = document.getElementById('toast');
+
+  function buildBookmarklet(url) {
+    var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
+    // 生成一段最小化的 loader：动态插入 <script> 标签加载真正的功能脚本
+    // 加时间戳参数避免浏览器/CDN 缓存旧版本脚本
+    var code = "(function(){var d=document;var s=d.createElement('script');" +
+      "s.src=" + JSON.stringify(safeUrl) + "+((" + JSON.stringify(safeUrl) + ").indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
+      "d.body.appendChild(s);})();";
+    return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
+  }
+
+  function refreshBookmarklet() {
+    var url = scriptUrlInput.value;
+    var href = buildBookmarklet(url);
+    bmSave.setAttribute('href', href);
+  }
+
+  function getRawCode() {
+    var url = scriptUrlInput.value;
+    var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
+    return "javascript:(function(){var d=document;var s=d.createElement('script');" +
+      "s.src=" + JSON.stringify(safeUrl) + "+((" + JSON.stringify(safeUrl) + ").indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
+      "d.body.appendChild(s);})();";
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+
+  scriptUrlInput.addEventListener('input', refreshBookmarklet);
+
+  btnCopy.addEventListener('click', function () {
+    var code = getRawCode();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () {
+        showToast('✅ 已复制书签代码，可粘贴到书签网址栏');
+      }).catch(function () {
+        fallbackCopy(code);
+      });
+    } else {
+      fallbackCopy(code);
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('✅ 已复制书签代码，可粘贴到书签网址栏');
+    } catch (e) {
+      showToast('❌ 复制失败，请手动选择代码');
+    }
+    document.body.removeChild(ta);
+  }
+
+  // Tabs
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabBtns.forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.getAttribute('data-tab')).classList.add('active');
+    });
+  });
+
+  // 阻止书签按钮在本页面被误触发（避免用户直接点击导致当前页面报错）
+  bmSave.addEventListener('click', function (e) {
+    e.preventDefault();
+    showToast('请「拖拽」或「长按复制链接」添加为书签，而非直接点击');
+  });
+
+  refreshBookmarklet();
+})();
+</script>
+
+</body>
+</html>

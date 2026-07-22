@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "表单草稿自动保存",
+  "version": "1.0.0",
+  "description": "自动保存网页表单填写内容，刷新或退出后重新进入可恢复草稿，避免数据丢失。",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://kuaida.sankuai.com/*",
+    "http://kuaida.sankuai.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://kuaida.sankuai.com/*",
+        "http://kuaida.sankuai.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "表单草稿自动保存"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>表单草稿自动保存</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- 头部 -->
+    <div class="popup-header">
+      <div class="header-left">
+        <span class="header-icon">💾</span>
+        <div>
+          <h1 class="header-title">表单草稿保存</h1>
+          <p class="header-subtitle">自动保存填写内容</p>
+        </div>
+      </div>
+      <label class="toggle-switch" title="启用/禁用插件">
+        <input type="checkbox" id="toggleEnabled" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <!-- 当前页面状态 -->
+    <div class="section" id="currentPageSection">
+      <div class="section-title">📄 当前页面</div>
+      <div id="currentPageStatus" class="status-card status-loading">
+        <div class="status-icon" id="statusIcon">⏳</div>
+        <div class="status-info">
+          <div class="status-main" id="statusMain">检测中...</div>
+          <div class="status-sub" id="statusSub"></div>
+        </div>
+      </div>
+
+      <!-- 当前页面操作按钮 -->
+      <div class="btn-group" id="currentPageActions" style="display:none">
+        <button class="btn btn-primary" id="btnSaveNow">
+          <span>💾</span> 立即保存
+        </button>
+        <button class="btn btn-secondary" id="btnRestore">
+          <span>🔄</span> 恢复草稿
+        </button>
+        <button class="btn btn-danger" id="btnClearCurrent">
+          <span>🗑️</span> 清除草稿
+        </button>
+      </div>
+    </div>
+
+    <!-- 草稿列表 -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">📋 所有草稿</div>
+        <button class="btn-text" id="btnClearAll">全部清除</button>
+      </div>
+      <div id="draftList" class="draft-list">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-text">暂无保存的草稿</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="popup-footer">
+      <span class="footer-tip">输入时自动保存 · 刷新后自动恢复</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
