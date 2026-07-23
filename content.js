@@ -708,10 +708,28 @@
    * 所以正确的做法是：注入后一旦检测到渲染错误特征文案，就判定为"注入不安全"，
    * 后续同类型容器直接跳过 Fiber 注入、只用只读预览兜底，避免继续触碰组件内部状态。
    */
-  function containerShowsRenderError(container) {
+  //
+  // 关键点：ErrorBoundary 触发时，React 往往会把出错的整个子树（可能比 uploadContainer 更大的范围，
+  // 例如整个表格单元格/表单项）替换成新的错误提示节点，导致我们手里持有的旧 uploadContainer 引用
+  // 直接从文档树上被摘除（detached）。如果只检测这个旧引用自身的 innerText，会因为它已经不是当前
+  // 显示的节点而永远读到"无错误"的假阴性结果。因此这里同时做两件事：
+  //  1) 判断旧引用是否还在文档树中（isConnected），一旦掉线直接视为异常；
+  //  2) 用容器仍然有效时向上找一层稳定的行/表单项范围（不会被 ErrorBoundary 整体替换掉），
+  //     在这个更大范围内查找错误文案，覆盖"错误节点只是替换了 uploadContainer 的某个祖先"的情况。
+  function containerShowsRenderError(container, scopeContainer) {
+    const pattern = /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i;
+
+    if (!container || !container.isConnected) return true;
+
     const text = (container.innerText || '').trim();
-    if (!text) return false;
-    return /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i.test(text);
+    if (text && pattern.test(text)) return true;
+
+    if (scopeContainer && scopeContainer.isConnected) {
+      const scopeText = (scopeContainer.innerText || '').trim();
+      if (scopeText && pattern.test(scopeText)) return true;
+    }
+
+    return false;
   }
 
   /**
@@ -719,12 +737,23 @@
    * 直接在上传容器旁插入一组只读的图片预览（缩略图 + 点击查看原图），
    * 保证草稿中的图片始终"看得见、点得开"，不会因为自动恢复失败而彻底丢失。
    */
-  function renderFallbackImagePreview(uploadContainer, savedFiles) {
+  // ErrorBoundary 崩溃时，React 常常会把出错的整个子树（可能大到覆盖 uploadContainer 本身）
+  // 替换成新节点，导致旧的 uploadContainer 引用从文档树上被摘除。因此这里额外向上找一层
+  // "稳定祖先"：表单项/表格行级别的容器本身几乎不会被图片组件自身的 ErrorBoundary 整体替换掉，
+  // 用它来兜底定位降级预览的插入位置和错误检测范围。
+  function getStableScopeContainer(uploadContainer) {
+    return uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer.parentElement;
+  }
+
+  function renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer) {
     if (!savedFiles || savedFiles.length === 0) return;
 
+    const anchor = (uploadContainer && uploadContainer.isConnected) ? uploadContainer : null;
+    const mountParent = anchor ? anchor.parentElement : (scopeContainer && scopeContainer.isConnected ? scopeContainer : null);
+    if (!mountParent) return;
+
     // 已存在则先移除旧的，避免重复恢复时堆叠
-    const old = uploadContainer.parentElement &&
-      uploadContainer.parentElement.querySelector(':scope > .form-draft-img-fallback');
+    const old = mountParent.querySelector(':scope > .form-draft-img-fallback');
     if (old) old.remove();
 
     const wrap = document.createElement('div');
@@ -758,7 +787,11 @@
     });
     wrap.appendChild(list);
 
-    uploadContainer.insertAdjacentElement('afterend', wrap);
+    if (anchor) {
+      anchor.insertAdjacentElement('afterend', wrap);
+    } else {
+      mountParent.insertBefore(wrap, mountParent.firstChild);
+    }
   }
 
   /**
@@ -788,10 +821,11 @@
     if (!savedFiles || savedFiles.length === 0) return false;
 
     const signature = getImageFieldSignature(uploadContainer);
+    const scopeContainer = getStableScopeContainer(uploadContainer);
 
     // 该字段此前已确认注入会导致组件崩溃，本次直接跳过注入，只用只读预览兜底
     if (signature && unsafeImageFieldSignatures.has(signature)) {
-      renderFallbackImagePreview(uploadContainer, savedFiles);
+      renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
       return 'fallback';
     }
 
@@ -816,28 +850,32 @@
     // 方法1：通过 injectImageViaFiber 找 fieldId+onChange
     const ok = injectImageViaFiber(uploadContainer, fileObjects);
     if (ok) {
-      await sleep(400);
+      // React 从执行 onChange 到状态更新、抛异常、ErrorBoundary 捕获并重新渲染错误 UI，
+      // 这一整套流程耗时不固定，单次固定延时判断容易在错误 UI 还没渲染出来之前就完成了检测，
+      // 造成漏判。这里改为多次轮询探测，只要在窗口期内任意一次检测到崩溃迹象就立即降级。
+      const checkAttempts = [200, 400, 700, 1100];
+      for (let i = 0; i < checkAttempts.length; i++) {
+        await sleep(i === 0 ? checkAttempts[0] : checkAttempts[i] - checkAttempts[i - 1]);
 
-      // 优先检测：注入是否导致组件渲染崩溃（错误边界兜底文案），
-      // 这种情况必须第一时间识别出来并记录，避免用户看到"XX组件渲染出错了"且反复复现
-      if (containerShowsRenderError(uploadContainer)) {
-        console.warn('[FormDraft] 图片注入导致组件渲染异常，已记录该字段并改用只读预览兜底:', signature);
-        if (signature) unsafeImageFieldSignatures.add(signature);
-        renderFallbackImagePreview(uploadContainer, savedFiles);
-        showToastMsg('⚠️ 「' + (getFieldTitle(uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer) || '图片') + '」自动恢复导致组件异常，已改为只读预览，建议刷新页面后手动重新上传', 'warning');
-        return 'fallback';
+        if (containerShowsRenderError(uploadContainer, scopeContainer)) {
+          console.warn('[FormDraft] 图片注入导致组件渲染异常，已记录该字段并改用只读预览兜底:', signature);
+          if (signature) unsafeImageFieldSignatures.add(signature);
+          renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
+          showToastMsg('⚠️ 「' + (getFieldTitle(scopeContainer || uploadContainer) || '图片') + '」自动恢复导致组件异常，已改为只读预览，建议刷新页面后手动重新上传', 'warning');
+          return 'fallback';
+        }
       }
 
       // 验证：DOM 中是否真的出现了图片，Fiber 调用成功不代表组件一定接受了该值
       const allShown = savedFiles.every(f => uploadContainerHasImage(uploadContainer, f.url));
       if (allShown) return true;
       // 部分/全部未在 DOM 中体现，追加只读预览兜底，保证图片不丢失
-      renderFallbackImagePreview(uploadContainer, savedFiles);
+      renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
       return 'fallback';
     }
 
     // 方法2：Fiber 注入彻底失败，直接用只读预览兜底，保证图片始终可见可查看
-    renderFallbackImagePreview(uploadContainer, savedFiles);
+    renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
     return 'fallback';
   }
 

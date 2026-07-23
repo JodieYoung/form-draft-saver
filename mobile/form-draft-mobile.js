@@ -577,10 +577,28 @@
   // （ErrorBoundary）捕获，并在原位置展示类似"Image组件渲染出错了"的纯文本提示。这种崩溃状态一旦发生，
   // 用 innerHTML 做 DOM 快照回滚并不能真正恢复 React 组件内部状态（真实 DOM 和 Fiber 树会不一致），
   // 所以必须能识别出这种情况，并记住该字段，后续同一字段直接跳过注入、只用只读预览兜底。
-  function containerShowsRenderError(container) {
+  //
+  // 关键点：ErrorBoundary 触发时，React 往往会把出错的整个子树（可能比 uploadContainer 更大的范围，
+  // 例如整个表格单元格/表单项）替换成新的错误提示节点，导致我们手里持有的旧 uploadContainer 引用
+  // 直接从文档树上被摘除（detached）。如果只检测这个旧引用自身的 innerText，会因为它已经不是当前
+  // 显示的节点而永远读到"无错误"的假阴性结果。因此这里同时做两件事：
+  //  1) 判断旧引用是否还在文档树中（isConnected），一旦掉线直接视为异常；
+  //  2) 用容器仍然有效时向上找一层稳定的行/表单项范围（不会被 ErrorBoundary 整体替换掉），
+  //     在这个更大范围内查找错误文案，覆盖"错误节点只是替换了 uploadContainer 的某个祖先"的情况。
+  function containerShowsRenderError(container, scopeContainer) {
+    var pattern = /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i;
+
+    if (!container || !container.isConnected) return true;
+
     var text = (container.innerText || '').trim();
-    if (!text) return false;
-    return /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i.test(text);
+    if (text && pattern.test(text)) return true;
+
+    if (scopeContainer && scopeContainer.isConnected) {
+      var scopeText = (scopeContainer.innerText || '').trim();
+      if (scopeText && pattern.test(scopeText)) return true;
+    }
+
+    return false;
   }
 
   var unsafeImageFieldSignatures = {};
@@ -596,11 +614,22 @@
     return title ? 'title:' + title : null;
   }
 
-  function renderFallbackImagePreview(uploadContainer, savedFiles) {
+  // ErrorBoundary 崩溃时，React 常常会把出错的整个子树（可能大到覆盖 uploadContainer 本身）
+  // 替换成新节点，导致旧的 uploadContainer 引用从文档树上被摘除。因此这里额外向上找一层
+  // "稳定祖先"：表单项/表格行级别的容器本身几乎不会被图片组件自身的 ErrorBoundary 整体替换掉，
+  // 用它来兜底定位降级预览的插入位置和错误检测范围。
+  function getStableScopeContainer(uploadContainer) {
+    return uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer.parentElement;
+  }
+
+  function renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer) {
     if (!savedFiles || savedFiles.length === 0) return;
 
-    var old = uploadContainer.parentElement &&
-      uploadContainer.parentElement.querySelector(':scope > .fdm-img-fallback');
+    var anchor = (uploadContainer && uploadContainer.isConnected) ? uploadContainer : null;
+    var mountParent = anchor ? anchor.parentElement : (scopeContainer && scopeContainer.isConnected ? scopeContainer : null);
+    if (!mountParent) return;
+
+    var old = mountParent.querySelector(':scope > .fdm-img-fallback');
     if (old) old.remove();
 
     var wrap = document.createElement('div');
@@ -634,17 +663,22 @@
     });
     wrap.appendChild(list);
 
-    uploadContainer.insertAdjacentElement('afterend', wrap);
+    if (anchor) {
+      anchor.insertAdjacentElement('afterend', wrap);
+    } else {
+      mountParent.insertBefore(wrap, mountParent.firstChild);
+    }
   }
 
   function autoRestoreImage(uploadContainer, savedFiles) {
     if (!savedFiles || savedFiles.length === 0) return Promise.resolve(false);
 
     var signature = getImageFieldSignature(uploadContainer);
+    var scopeContainer = getStableScopeContainer(uploadContainer);
 
     // 该字段此前已确认注入会导致组件崩溃，本次直接跳过注入，只用只读预览兜底
     if (signature && unsafeImageFieldSignatures[signature]) {
-      renderFallbackImagePreview(uploadContainer, savedFiles);
+      renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
       return Promise.resolve('fallback');
     }
 
@@ -664,26 +698,35 @@
 
     var ok = injectImageViaFiber(uploadContainer, fileObjects);
     if (ok) {
-      return sleep(400).then(function () {
-        // 优先检测：注入是否导致组件渲染崩溃（错误边界兜底文案），
-        // 一旦发生要立刻识别并记录该字段，避免用户反复看到"XX组件渲染出错了"
-        if (containerShowsRenderError(uploadContainer)) {
+      // React 从执行 onChange 到状态更新、抛异常、ErrorBoundary 捕获并重新渲染错误 UI，
+      // 这一整套流程耗时不固定（移动设备性能较弱时可能更慢），单次固定延时判断容易在错误 UI
+      // 还没渲染出来之前就完成了检测，造成漏判。这里改为多次轮询探测，只要在窗口期内
+      // 任意一次检测到崩溃迹象就立即降级，避免死等到最长等待时间。
+      var checkAttempts = [200, 400, 700, 1100];
+      var checkIndex = 0;
+
+      var pollCheck = function () {
+        if (containerShowsRenderError(uploadContainer, scopeContainer)) {
           if (signature) unsafeImageFieldSignatures[signature] = true;
-          renderFallbackImagePreview(uploadContainer, savedFiles);
-          var errTitle = getFieldTitle(
-            uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer
-          ) || '图片';
+          renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
+          var errTitle = getFieldTitle(scopeContainer || uploadContainer) || '图片';
           showToastMsg('⚠️「' + errTitle + '」自动恢复导致组件异常，已改为只读预览，建议刷新页面后手动重新上传', 'warning');
           return 'fallback';
         }
+        checkIndex++;
+        if (checkIndex < checkAttempts.length) {
+          return sleep(checkAttempts[checkIndex] - checkAttempts[checkIndex - 1]).then(pollCheck);
+        }
         var allShown = savedFiles.every(function (f) { return uploadContainerHasImage(uploadContainer, f.url); });
         if (allShown) return true;
-        renderFallbackImagePreview(uploadContainer, savedFiles);
+        renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
         return 'fallback';
-      });
+      };
+
+      return sleep(checkAttempts[0]).then(pollCheck);
     }
 
-    renderFallbackImagePreview(uploadContainer, savedFiles);
+    renderFallbackImagePreview(uploadContainer, savedFiles, scopeContainer);
     return Promise.resolve('fallback');
   }
 
