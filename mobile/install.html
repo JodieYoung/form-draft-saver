@@ -400,8 +400,12 @@
     var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
     // 生成一段最小化的 loader：动态插入 <script> 标签加载真正的功能脚本
     // 加时间戳参数避免浏览器/CDN 缓存旧版本脚本
-    var code = "(function(){var d=document;var s=d.createElement('script');" +
-      "s.src=" + JSON.stringify(safeUrl) + "+((" + JSON.stringify(safeUrl) + ").indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
+    // 加 onerror/超时提示：网络失败/超时时明确 alert，避免"看起来毫无反应"
+    var code = "(function(){var u=" + JSON.stringify(safeUrl) + ";var full=u+((u).indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
+      "var done=false;var d=document;var s=d.createElement('script');s.src=full;" +
+      "s.onload=function(){done=true;};" +
+      "s.onerror=function(){done=true;alert('脚本加载失败，请检查网络连接后重试');};" +
+      "setTimeout(function(){if(!done)alert('脚本加载超时（5秒未响应），请检查网络后重试');},5000);" +
       "d.body.appendChild(s);})();";
     return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
   }
@@ -413,11 +417,7 @@
   }
 
   function getRawCode() {
-    var url = scriptUrlInput.value;
-    var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
-    return "javascript:(function(){var d=document;var s=d.createElement('script');" +
-      "s.src=" + JSON.stringify(safeUrl) + "+((" + JSON.stringify(safeUrl) + ").indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
-      "d.body.appendChild(s);})();";
+    return buildBookmarklet(scriptUrlInput.value);
   }
 
   function showToast(msg) {
