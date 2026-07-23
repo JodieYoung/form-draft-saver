@@ -1,0 +1,13 @@
+# 项目类型：webstatic 表示纯静态资源项目，无需启动服务，直接部署到静态资源托管服务（WebStatic）
+type: webstatic
+
+# 构建命令：本项目是纯静态 HTML/CSS/JS 文件，无需任何构建/打包步骤
+cmd:
+  - echo "no build step required, pure static files"
+
+# 构建产物目录：项目根目录下的所有静态文件（install.html、form-draft-mobile.js、
+# manifest.json、popup.html/js/css、content.js/css、icons 等）均需要部署
+target:
+  - ./
+
+projectID: 75f6df11

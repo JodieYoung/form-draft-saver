@@ -1,0 +1,10 @@
+{
+  "name": "form-draft-saver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "表单草稿自动保存插件（桌面 Chrome 插件 + 手机 Bookmarklet 版），纯静态资源项目，无需构建",
+  "scripts": {
+    "lint": "echo \"no lint step required, pure static files\" && exit 0",
+    "build": "echo \"no build step required, pure static files\" && exit 0"
+  }
+}
