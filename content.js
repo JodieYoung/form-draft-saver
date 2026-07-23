@@ -1192,39 +1192,7 @@
         return;
       }
 
-      // 5. 图片上传
-      const uploadContainer = item.querySelector('.JMUpload, .form-ui-upload, [class*="jm-upload"], [class*="jmUpload"]');
-      if (uploadContainer) {
-        const fieldId = getFieldIdFromFiber(
-          uploadContainer.querySelector('button') || uploadContainer,
-          ['JMImage', 'JMUpload'], 20
-        );
-
-        fields.push({
-          key: fieldId ? ('fid:image:' + fieldId) : ('image:' + baseKey),
-          type: 'image-upload',
-          formItem: item,
-          container: uploadContainer,
-          fieldId,
-
-          getValue() {
-            return getImageFilesFromContainer(uploadContainer);
-          },
-
-          setValue(savedVal) {
-            if (!savedVal || !savedVal.files || savedVal.files.length === 0) return false;
-            return autoRestoreImage(uploadContainer, savedVal.files).then(result => {
-              if (result === false) {
-                uploadContainer.setAttribute('data-draft-files', JSON.stringify(savedVal.files));
-                return 'hint';
-              }
-              // true=组件已认领，fallback=已用只读预览兜底展示，两者都视为“图片已保留”
-              return true;
-            });
-          }
-        });
-        return;
-      }
+      // 5. 图片上传 — 跳过，不保存/不恢复
 
       // 6. 普通文本输入框 / Textarea
       const textInputs = item.querySelectorAll(
@@ -1523,41 +1491,7 @@
       ss.querySelectorAll('input').forEach(i => coveredInputs.add(i));
     });
 
-    // 5. 行内图片上传
-    row.querySelectorAll('.JMUpload, .form-ui-upload, [class*="jm-upload"], [class*="jmUpload"]').forEach((uc, ucIdx) => {
-      const fieldId = getFieldIdFromFiber(
-        uc.querySelector('button') || uc,
-        ['JMImage', 'JMUpload'], 20
-      );
-      const key = fieldId
-        ? ('fid:sub-image:' + fieldId + ':row' + rowIdx)
-        : (rowPrefix + 'image:' + ucIdx);
-
-      fields.push({
-        key,
-        type: 'sub-image-upload',
-        formItem: row,
-        row,
-        container: uc,
-        fieldId,
-
-        getValue() {
-          return getImageFilesFromContainer(uc);
-        },
-
-        setValue(savedVal) {
-          if (!savedVal || !savedVal.files || savedVal.files.length === 0) return false;
-          return autoRestoreImage(uc, savedVal.files).then(result => {
-            if (result === false) {
-              uc.setAttribute('data-draft-files', JSON.stringify(savedVal.files));
-              return 'hint';
-            }
-            // true=组件已认领，fallback=已用只读预览兜底展示，两者都视为“图片已保留”
-            return true;
-          });
-        }
-      });
-    });
+    // 5. 行内图片上传 — 跳过，不保存/不恢复
 
     // 6. 行内 input/textarea（兜底）
     row.querySelectorAll(
@@ -1643,8 +1577,7 @@
    * 判断字段类型是否需要异步恢复（Picker / Image）
    */
   function isAsyncField(type) {
-    return ['single-select', 'multi-select', 'sub-single-select', 'sub-multi-select',
-            'image-upload', 'sub-image-upload'].includes(type);
+    return ['single-select', 'multi-select', 'sub-single-select', 'sub-multi-select'].includes(type);
   }
 
   /**
@@ -1950,17 +1883,7 @@
       const isSubField = field.type && field.type.startsWith('sub-');
       const prefix = isSubField ? '📋 ' : '';
 
-      if ((field.type === 'image-upload' || field.type === 'sub-image-upload') && savedVal && savedVal.files) {
-        html += `<div class="fdh-item">
-          <div class="fdh-item-title">📷 ${prefix}${escHtml(title)}</div>
-          <div class="fdh-img-list">`;
-        savedVal.files.forEach(f => {
-          html += `<a href="${escHtml(f.url)}" target="_blank" class="fdh-img-link">
-            <img src="${escHtml(f.url)}" alt="${escHtml(f.name)}" class="fdh-img-thumb" onerror="this.style.display='none'"/>
-            <span>${escHtml(f.name || '图片')}</span>
-          </a>`;
-        });
-        html += `</div></div>`;
+      // 图片类型已跳过，不再展示
       } else if ((field.type === 'multi-select' || field.type === 'sub-multi-select') && savedVal && savedVal.tags) {
         html += `<div class="fdh-item">
           <div class="fdh-item-title">👥 ${prefix}${escHtml(title)}</div>

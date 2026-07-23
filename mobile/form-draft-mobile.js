@@ -987,27 +987,7 @@
         return;
       }
 
-      // 5. 图片上传
-      var uploadContainer = item.querySelector('.JMUpload, .form-ui-upload, [class*="jm-upload"], [class*="jmUpload"]');
-      if (uploadContainer) {
-        var imgFieldId = getFieldIdFromFiber(uploadContainer.querySelector('button') || uploadContainer, ['JMImage', 'JMUpload'], 20);
-        fields.push({
-          key: imgFieldId ? ('fid:image:' + imgFieldId) : ('image:' + baseKey),
-          type: 'image-upload',
-          formItem: item,
-
-          getValue: function () { return getImageFilesFromContainer(uploadContainer); },
-
-          setValue: function (savedVal) {
-            if (!savedVal || !savedVal.files || savedVal.files.length === 0) return false;
-            return autoRestoreImage(uploadContainer, savedVal.files).then(function (result) {
-              if (result === false) return 'hint';
-              return true;
-            });
-          }
-        });
-        return;
-      }
+      // 5. 图片上传 — 跳过，不保存/不恢复
 
       // 6. 普通文本输入框 / Textarea
       var textInputs = item.querySelectorAll(
@@ -1232,22 +1212,7 @@
       ss.querySelectorAll('input').forEach(function (i) { coveredInputs.add(i); });
     });
 
-    row.querySelectorAll('.JMUpload, .form-ui-upload, [class*="jm-upload"], [class*="jmUpload"]').forEach(function (uc, ucIdx) {
-      var fieldId = getFieldIdFromFiber(uc.querySelector('button') || uc, ['JMImage', 'JMUpload'], 20);
-      var key = fieldId ? ('fid:sub-image:' + fieldId + ':row' + rowIdx) : (rowPrefix + 'image:' + ucIdx);
-
-      fields.push({
-        key: key, type: 'sub-image-upload', formItem: row,
-        getValue: function () { return getImageFilesFromContainer(uc); },
-        setValue: function (savedVal) {
-          if (!savedVal || !savedVal.files || savedVal.files.length === 0) return false;
-          return autoRestoreImage(uc, savedVal.files).then(function (result) {
-            if (result === false) return 'hint';
-            return true;
-          });
-        }
-      });
-    });
+    // 图片上传 — 跳过，不保存/不恢复
 
     row.querySelectorAll(
       'input.mtd-prime-input-inner-input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), textarea'
@@ -1311,7 +1276,7 @@
   // ========================= 恢复 =========================
 
   function isAsyncField(type) {
-    return ['single-select', 'multi-select', 'sub-single-select', 'sub-multi-select', 'image-upload', 'sub-image-upload'].indexOf(type) !== -1;
+    return ['single-select', 'multi-select', 'sub-single-select', 'sub-multi-select'].indexOf(type) !== -1;
   }
 
   function isKeyMatch(savedKey, curKey) {
