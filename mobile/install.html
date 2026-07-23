@@ -251,12 +251,16 @@
     </div>
 
     <div class="card">
-      <div class="card-title">② 生成书签</div>
-      <div class="card-desc">下方两个按钮即为可安装的书签（书签"网址"，不是普通链接）。</div>
+      <div class="card-title">② 生成书签（标准版，优先使用这个）</div>
+      <div class="card-desc">
+        点下面 <b>「复制代码」</b> 按钮，复制的是一段<b>很短</b>的代码（两三百个字符），
+        用于安装到浏览器书签的网址栏。<b style="color:#dc2626;">页面最下方还有一个紫色的「内联版书签」，
+        那个是备用方案、代码长达数万字符，正常情况不需要用，不要弄混了。</b>
+      </div>
 
       <div class="bookmark-row">
         <a class="bookmark-link save" id="bmSave" href="javascript:void(0)">💾 表单草稿工具</a>
-        <button class="btn-copy" id="btnCopy">复制代码</button>
+        <button class="btn-copy" id="btnCopy">复制代码（标准版，推荐）</button>
       </div>
 
       <div class="notice">
@@ -343,12 +347,14 @@
     </div>
 
     <div class="card" style="border:2px solid #7c3aed;">
-      <div class="card-title" style="color:#7c3aed;">🛡️ 内联版书签（绕开外部脚本加载限制，代码更长但更稳）</div>
+      <div class="card-title" style="color:#7c3aed;">🛡️ 内联版书签（仅当标准版提示"脚本加载失败"时才需要）</div>
       <div class="card-desc">
-        标准版书签点击后会向 <code>jodieyoung.github.io</code> 发起网络请求加载脚本，如果表单所在网站的安全策略
-        (CSP) 限制了外部脚本来源，这个请求会被静默拦截、毫无提示。<b>内联版</b>把完整功能代码直接打包进书签网址本身，
-        触发时<b>不产生任何网络请求</b>，可以绕开这类限制。代码长度约 7-8 万字符，多数浏览器可以正常保存，
-        少数浏览器可能提示网址过长。
+        如果用标准版书签时，弹出<b>"脚本加载失败，请检查网络连接后重试"</b>，且换了网络环境（WiFi/流量互换）
+        仍然失败，通常说明该表单页面设置了 CSP 安全策略，禁止加载 <code>jodieyoung.github.io</code> 这类外部域名脚本。
+        内联版把完整功能代码直接打包进书签网址本身，触发时<b>不产生任何网络请求</b>，可绕开这类限制。
+        <br><b style="color:#dc2626;">代价：代码长度约 8-10 万字符，部分安卓设备的书签存储/地址栏对超长网址支持不佳，
+        可能出现保存失败、内容被截断、触发无反应等新问题。如果内联版也不好用，
+        请优先改用页面最上方的「Kiwi Browser」方案，那个不受此限制，最稳定可靠。</b>
       </div>
       <div class="bookmark-row">
         <button class="btn-copy" id="btnCopyInline" style="flex:1;background:#7c3aed;color:#fff;border:none;">
@@ -357,7 +363,8 @@
       </div>
       <div class="notice">
         安装方式与上面第③步完全一致（新建书签 → 网址粘贴这段代码 → 通过<b>地址栏联想</b>触发），
-        只是网址内容换成了这段更长的内联代码。
+        只是网址内容换成了这段更长的内联代码。<b>请务必先删除标准版书签里的旧内容再完整粘贴，
+        不要在标准版书签基础上追加或混用。</b>
       </div>
     </div>
 
@@ -468,8 +475,21 @@
     }
   }
 
-  // 内联版：实时拉取 form-draft-mobile.js 全部源码，直接打包进 javascript: 书签，
+  // 内联版：实时拉取 form-draft-mobile.js 全部源码，去掉注释/多余空白后打包进 javascript: 书签，
   // 触发时不产生任何网络请求，可绕开目标站点 CSP 对外部脚本来源的限制
+  function stripComments(source) {
+    // 去掉 /* ... */ 块注释（含跨行的顶部说明注释，通常占大头体积）和整行的 // 注释，
+    // 同时压缩多余空行，尽量缩短最终生成的书签网址长度
+    var noBlockComments = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    var lines = noBlockComments.split('\n').map(function (line) {
+      // 只去掉整行都是 // 注释的情况，避免误删字符串里包含 // 的代码
+      var trimmed = line.trim();
+      if (trimmed.indexOf('//') === 0) return '';
+      return line;
+    });
+    return lines.join('\n').replace(/\n{2,}/g, '\n').trim();
+  }
+
   if (btnCopyInline) {
     btnCopyInline.addEventListener('click', function () {
       var url = 'form-draft-mobile.js?t=' + Date.now();
@@ -480,7 +500,8 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.text();
       }).then(function (source) {
-        var code = 'javascript:' + encodeURIComponent(source).replace(/'/g, '%27');
+        var slim = stripComments(source);
+        var code = 'javascript:' + encodeURIComponent(slim).replace(/'/g, '%27');
         copyText(code, '✅ 已复制内联版书签代码（约 ' + Math.round(code.length / 1000) + 'KB），可粘贴到书签网址栏');
       }).catch(function (e) {
         showToast('❌ 生成失败：' + (e && e.message ? e.message : '请检查网络后重试'));
