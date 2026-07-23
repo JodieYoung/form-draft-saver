@@ -1537,7 +1537,11 @@
       '.fdm-btn-clear{background:rgba(220,38,38,0.85);}',
       '.fdm-fab{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);',
       'display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;border:none;',
-      'box-shadow:0 4px 16px rgba(37,99,235,0.4);cursor:pointer;}',
+      'box-shadow:0 4px 16px rgba(37,99,235,0.4);cursor:pointer;position:relative;}',
+      '.fdm-fab.fdm-fab-pulse{animation:fdm-pulse 1s ease-out 3;}',
+      '@keyframes fdm-pulse{0%{box-shadow:0 4px 16px rgba(37,99,235,0.4),0 0 0 0 rgba(37,99,235,0.6);}',
+      '70%{box-shadow:0 4px 16px rgba(37,99,235,0.4),0 0 0 18px rgba(37,99,235,0);}',
+      '100%{box-shadow:0 4px 16px rgba(37,99,235,0.4),0 0 0 0 rgba(37,99,235,0);}}',
       '#fdm-toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-20px);',
       'padding:10px 18px;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;',
       'font-size:13px;font-weight:500;color:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.2);z-index:2147483647;',
@@ -1584,7 +1588,7 @@
       '<button class="fdm-btn fdm-btn-clear" data-act="clear">🗑️ 清除草稿</button>';
 
     var fab = document.createElement('button');
-    fab.className = 'fdm-fab';
+    fab.className = 'fdm-fab fdm-fab-pulse';
     fab.textContent = '💾';
     fab.title = '表单草稿工具';
 
@@ -1592,8 +1596,12 @@
     bar.appendChild(fab);
     document.body.appendChild(bar);
 
+    // 首次出现时脉冲扩散动画播放 3 次（约 3 秒）后自动移除，避免一直闪烁打扰使用
+    setTimeout(function () { fab.classList.remove('fdm-fab-pulse'); }, 3200);
+
     fab.addEventListener('click', function () {
       bar.classList.toggle('fdm-collapsed');
+      fab.classList.remove('fdm-fab-pulse');
     });
 
     panel.addEventListener('click', function (e) {
