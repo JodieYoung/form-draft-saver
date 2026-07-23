@@ -699,6 +699,22 @@
   }
 
   /**
+   * 一些第三方 React 组件（尤其是子表单/表格行内的图片列，Fiber 结构更深更复杂，
+   * 容易匹配到错误的 onChange）在拿到不认识的 onChange 数据结构时，
+   * 会在内部渲染阶段抛出异常，被组件自身的错误边界（ErrorBoundary）捕获，
+   * 并在原位置展示类似"Image组件渲染出错了" / "组件渲染出错" / "Something went wrong" 的纯文本提示。
+   * 这种"崩溃状态"一旦发生，简单地用 innerHTML 做 DOM 快照回滚并不能真正恢复 React 组件的内部状态
+   * （真实 DOM 和 React Fiber 树会不一致，后续该组件任何一次重新渲染都可能再次报错甚至扩散），
+   * 所以正确的做法是：注入后一旦检测到渲染错误特征文案，就判定为"注入不安全"，
+   * 后续同类型容器直接跳过 Fiber 注入、只用只读预览兜底，避免继续触碰组件内部状态。
+   */
+  function containerShowsRenderError(container) {
+    const text = (container.innerText || '').trim();
+    if (!text) return false;
+    return /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i.test(text);
+  }
+
+  /**
    * DOM 兜底方案：当 Fiber 注入无法让组件"认领"已上传图片时，
    * 直接在上传容器旁插入一组只读的图片预览（缩略图 + 点击查看原图），
    * 保证草稿中的图片始终"看得见、点得开"，不会因为自动恢复失败而彻底丢失。
@@ -746,12 +762,38 @@
   }
 
   /**
+   * 记录哪些"字段签名"（fieldId 或标题）已经确认过 Fiber 注入会导致组件渲染崩溃，
+   * 一旦确认过，本次页面生命周期内不再对同一字段重复尝试注入，直接走只读预览兜底，
+   * 避免每次恢复草稿都重新触发一次组件崩溃。
+   */
+  const unsafeImageFieldSignatures = new Set();
+
+  function getImageFieldSignature(uploadContainer) {
+    const fieldId = getFieldIdFromFiber(
+      uploadContainer.querySelector('button') || uploadContainer,
+      ['JMImage', 'JMUpload'], 20
+    );
+    if (fieldId) return 'fid:' + fieldId;
+    const formItem = uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row');
+    const title = formItem ? getFieldTitle(formItem) : null;
+    return title ? 'title:' + title : null;
+  }
+
+  /**
    * 尝试通过多种方式自动恢复图片
    * 核心思路：图片已上传到服务器，只需让 React 组件重新"认识"这些文件即可
    * 返回 true=成功（组件已认领）, 'fallback'=已用只读预览兜底展示, false=完全失败
    */
   async function autoRestoreImage(uploadContainer, savedFiles) {
     if (!savedFiles || savedFiles.length === 0) return false;
+
+    const signature = getImageFieldSignature(uploadContainer);
+
+    // 该字段此前已确认注入会导致组件崩溃，本次直接跳过注入，只用只读预览兜底
+    if (signature && unsafeImageFieldSignatures.has(signature)) {
+      renderFallbackImagePreview(uploadContainer, savedFiles);
+      return 'fallback';
+    }
 
     // 构造注入用的文件对象
     // 优先使用保存的原始对象（_raw），否则重新构造
@@ -775,6 +817,17 @@
     const ok = injectImageViaFiber(uploadContainer, fileObjects);
     if (ok) {
       await sleep(400);
+
+      // 优先检测：注入是否导致组件渲染崩溃（错误边界兜底文案），
+      // 这种情况必须第一时间识别出来并记录，避免用户看到"XX组件渲染出错了"且反复复现
+      if (containerShowsRenderError(uploadContainer)) {
+        console.warn('[FormDraft] 图片注入导致组件渲染异常，已记录该字段并改用只读预览兜底:', signature);
+        if (signature) unsafeImageFieldSignatures.add(signature);
+        renderFallbackImagePreview(uploadContainer, savedFiles);
+        showToastMsg('⚠️ 「' + (getFieldTitle(uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer) || '图片') + '」自动恢复导致组件异常，已改为只读预览，建议刷新页面后手动重新上传', 'warning');
+        return 'fallback';
+      }
+
       // 验证：DOM 中是否真的出现了图片，Fiber 调用成功不代表组件一定接受了该值
       const allShown = savedFiles.every(f => uploadContainerHasImage(uploadContainer, f.url));
       if (allShown) return true;

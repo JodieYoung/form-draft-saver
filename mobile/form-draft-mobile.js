@@ -572,6 +572,30 @@
     return false;
   }
 
+  // 一些第三方 React 组件（尤其是子表单/表格行内的图片列，Fiber 结构更深更复杂，容易匹配到错误的
+  // onChange）在拿到不认识的 onChange 数据结构时，会在内部渲染阶段抛出异常，被组件自身的错误边界
+  // （ErrorBoundary）捕获，并在原位置展示类似"Image组件渲染出错了"的纯文本提示。这种崩溃状态一旦发生，
+  // 用 innerHTML 做 DOM 快照回滚并不能真正恢复 React 组件内部状态（真实 DOM 和 Fiber 树会不一致），
+  // 所以必须能识别出这种情况，并记住该字段，后续同一字段直接跳过注入、只用只读预览兜底。
+  function containerShowsRenderError(container) {
+    var text = (container.innerText || '').trim();
+    if (!text) return false;
+    return /渲染(出错|失败|异常)|组件.*(出错|异常|崩溃)|Something went wrong|Component Error|渲染错误/i.test(text);
+  }
+
+  var unsafeImageFieldSignatures = {};
+
+  function getImageFieldSignature(uploadContainer) {
+    var fieldId = getFieldIdFromFiber(
+      uploadContainer.querySelector('button') || uploadContainer,
+      ['JMImage', 'JMUpload'], 20
+    );
+    if (fieldId) return 'fid:' + fieldId;
+    var formItem = uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row');
+    var title = formItem ? getFieldTitle(formItem) : null;
+    return title ? 'title:' + title : null;
+  }
+
   function renderFallbackImagePreview(uploadContainer, savedFiles) {
     if (!savedFiles || savedFiles.length === 0) return;
 
@@ -616,6 +640,14 @@
   function autoRestoreImage(uploadContainer, savedFiles) {
     if (!savedFiles || savedFiles.length === 0) return Promise.resolve(false);
 
+    var signature = getImageFieldSignature(uploadContainer);
+
+    // 该字段此前已确认注入会导致组件崩溃，本次直接跳过注入，只用只读预览兜底
+    if (signature && unsafeImageFieldSignatures[signature]) {
+      renderFallbackImagePreview(uploadContainer, savedFiles);
+      return Promise.resolve('fallback');
+    }
+
     var fileObjects = savedFiles.map(function (f, i) {
       if (f._raw) return f._raw;
       return {
@@ -633,6 +665,17 @@
     var ok = injectImageViaFiber(uploadContainer, fileObjects);
     if (ok) {
       return sleep(400).then(function () {
+        // 优先检测：注入是否导致组件渲染崩溃（错误边界兜底文案），
+        // 一旦发生要立刻识别并记录该字段，避免用户反复看到"XX组件渲染出错了"
+        if (containerShowsRenderError(uploadContainer)) {
+          if (signature) unsafeImageFieldSignatures[signature] = true;
+          renderFallbackImagePreview(uploadContainer, savedFiles);
+          var errTitle = getFieldTitle(
+            uploadContainer.closest('.jm-form-item, .jm-sub-form-row, .jm-table-row') || uploadContainer
+          ) || '图片';
+          showToastMsg('⚠️「' + errTitle + '」自动恢复导致组件异常，已改为只读预览，建议刷新页面后手动重新上传', 'warning');
+          return 'fallback';
+        }
         var allShown = savedFiles.every(function (f) { return uploadContainerHasImage(uploadContainer, f.url); });
         if (allShown) return true;
         renderFallbackImagePreview(uploadContainer, savedFiles);

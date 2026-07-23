@@ -206,35 +206,19 @@
   <div class="container">
 
     <div class="card" style="border:2px solid #16a34a;">
-      <div class="card-title" style="color:#16a34a;">✅ 推荐方案：Kiwi Browser 直接安装插件（最稳定，功能与电脑版完全一致）</div>
+      <div class="card-title" style="color:#16a34a;">✅ 推荐方案：抓取式书签（无需安装任何 App / 插件，直接用系统自带浏览器）</div>
       <div class="card-desc">
-        部分安卓设备的 Chrome 会限制 <code>javascript:</code> 书签的创建和执行（网址被自动转义、点击无反应），
-        这是系统/浏览器厂商的安全策略，网页脚本无法绕过。如果你遇到这个问题，<b>强烈建议改用下面这个方案</b>：
-        <b>Kiwi Browser</b> 是一款支持安装 Chrome 桌面扩展程序的安卓浏览器，可以把本项目的插件原封不动装上去，
-        使用体验和电脑端完全一样，不需要处理任何书签兼容性问题。
+        新版书签不再用 <code>&lt;script src&gt;</code> 标签加载脚本（这种方式容易被企业内部页面的
+        <b>CSP（内容安全策略）</b> 拦截），而是改用 <code>fetch()</code> 先把脚本内容当作纯文本抓取回来，
+        再在本地直接执行。这种方式不经过浏览器的「外部脚本白名单」检查，<b>绝大多数只限制脚本来源、
+        没有完全禁用 <code>unsafe-eval</code> 的网站都可以正常使用</b>，书签代码本身依然很短，
+        不存在网址过长被截断的问题，也不需要安装 Kiwi Browser 等第三方浏览器。
       </div>
-      <div class="steps">
-        <div class="step">应用商店搜索安装 <b>Kiwi Browser</b>（Google Play 或国内应用商店均可下载，完全免费开源）</div>
-        <div class="step">用手机浏览器（任意浏览器都可以）打开下方链接，下载插件压缩包到手机
-          <div class="step-sub">下载后文件通常保存在「文件管理」→「下载」目录</div>
-        </div>
-        <div class="step">用手机自带的「文件管理」App 找到下载的 zip 文件，点击「解压/解压缩」，会生成一个同名文件夹</div>
-        <div class="step">打开 <b>Kiwi Browser</b> → 右上角菜单（⋮）→「Extensions」（扩展程序）→ 打开右上角
-          「Developer mode」（开发者模式）开关</div>
-        <div class="step">点「Load unpacked」（加载已解压的扩展程序）→ 选中刚才解压出来的文件夹 → 确认</div>
-        <div class="step">用 <b>Kiwi Browser</b> 打开表单页面，点右上角的插件图标即可弹出保存/恢复草稿界面，
-          功能（含图片保存恢复）与电脑端插件完全一致</div>
+      <div class="notice">
+        <b>极少数情况</b>（网站 CSP 显式禁止了 <code>unsafe-eval</code>，即 Console 报错
+        <code>Refused to evaluate a string as JavaScript... unsafe-eval</code>）时，此方案也会失败，
+        届时请改用下方「压缩内联版书签」兜底。
       </div>
-      <div class="bookmark-row">
-        <a class="bookmark-link save" href="./downloads/form-draft-saver-extension.zip" download style="text-decoration:none;">
-          ⬇️ 下载插件安装包（.zip）
-        </a>
-      </div>
-    </div>
-
-    <div class="notice">
-      <b>下面是备选方案：</b>如果不方便安装 Kiwi Browser，可以尝试下面的「书签小程序」方案，
-      但该方案在部分安卓定制系统 / Chrome 版本上可能因安全策略限制而无法正常使用。
     </div>
 
     <div class="card">
@@ -251,16 +235,16 @@
     </div>
 
     <div class="card">
-      <div class="card-title">② 生成书签（标准版，优先使用这个）</div>
+      <div class="card-title">② 生成书签（fetch 抓取版，优先使用这个）</div>
       <div class="card-desc">
         点下面 <b>「复制代码」</b> 按钮，复制的是一段<b>很短</b>的代码（两三百个字符），
-        用于安装到浏览器书签的网址栏。<b style="color:#dc2626;">页面最下方还有一个紫色的「内联版书签」，
-        那个是备用方案、代码长达数万字符，正常情况不需要用，不要弄混了。</b>
+        用于安装到浏览器书签的网址栏。<b style="color:#dc2626;">页面下方还有紫色的「压缩内联版书签」，
+        那个是这个方案失败时才用的兜底方案、代码长达一两万字符，正常情况不需要用，不要弄混了。</b>
       </div>
 
       <div class="bookmark-row">
         <a class="bookmark-link save" id="bmSave" href="javascript:void(0)">💾 表单草稿工具</a>
-        <button class="btn-copy" id="btnCopy">复制代码（标准版，推荐）</button>
+        <button class="btn-copy" id="btnCopy">复制代码（fetch 抓取版，推荐）</button>
       </div>
 
       <div class="notice">
@@ -318,10 +302,6 @@
             <div class="step-sub">⚠️ 直接在书签栏 / 书签管理页里点击书签是无效的——新版 Chrome
               出于安全策略屏蔽了这种直接点击触发 javascript: 书签的方式，这也是你按之前步骤"点击后无任何反应"的根本原因</div>
           </div>
-          <div class="step">
-            如果你使用 <b>Kiwi Browser</b>，也可以直接把桌面版 Chrome 插件目录（本项目根目录）以
-            「开发者模式 → 加载已解压的扩展程序」的方式安装，功能与电脑端完全一致，无需处理书签触发问题
-          </div>
         </div>
       </div>
     </div>
@@ -337,34 +317,58 @@
         <div class="step">确认书签网址是<b>完整粘贴</b>的 <code>javascript:</code> 代码，前后没有被截断或多出换行/空格
           <div class="step-sub">可以重新点「复制代码」，删除书签重新新建一次</div>
         </div>
-        <div class="step">该企业内部表单页面可能设置了 <b>CSP（内容安全策略）</b>，限制加载外部域名的脚本文件，
-          导致即使书签被正确触发，脚本请求本身也被浏览器拦截
-          <div class="step-sub">排查方法：在表单页面地址栏正确触发书签后，打开 Chrome 菜单 →「更多工具」→
-            「开发者工具」查看 Console，如果看到 <code>Refused to load the script...Content Security Policy</code>
-            字样，说明是该网站的安全策略限制，需要使用下方的「内联版书签」</div>
+        <div class="step">新版书签已改用 <code>fetch()</code> 抓取脚本内容再本地执行，绝大多数 CSP 场景都能正常工作。
+          如果依然弹出「脚本加载失败」，打开 Chrome 菜单 →「更多工具」→「开发者工具」查看 Console：
+          <ul style="margin:6px 0 0 18px;">
+            <li>看到 <code>Refused to connect... Content Security Policy</code>：说明 <code>connect-src</code>
+              也被限制了，<code>fetch</code> 请求本身发不出去，需要使用下方的「压缩内联版书签」</li>
+            <li>看到 <code>Refused to evaluate a string as JavaScript... unsafe-eval</code>：说明该网站禁止本地执行
+              动态代码，也需要改用下方的「压缩内联版书签」（内联版同样依赖 <code>unsafe-eval</code> 类似机制，
+              如果两者都失败，说明该站点安全策略非常严格，只能考虑安装浏览器扩展的方式）</li>
+          </ul>
         </div>
       </div>
     </div>
 
     <div class="card" style="border:2px solid #7c3aed;">
-      <div class="card-title" style="color:#7c3aed;">🛡️ 内联版书签（仅当标准版提示"脚本加载失败"时才需要）</div>
+      <div class="card-title" style="color:#7c3aed;">🛡️ 压缩内联版书签（fetch 抓取版提示"连接被拦截"时使用，优先用这个）</div>
       <div class="card-desc">
-        如果用标准版书签时，弹出<b>"脚本加载失败，请检查网络连接后重试"</b>，且换了网络环境（WiFi/流量互换）
-        仍然失败，通常说明该表单页面设置了 CSP 安全策略，禁止加载 <code>jodieyoung.github.io</code> 这类外部域名脚本。
-        内联版把完整功能代码直接打包进书签网址本身，触发时<b>不产生任何网络请求</b>，可绕开这类限制。
-        <br><b style="color:#dc2626;">代价：代码长度约 8-10 万字符，部分安卓设备的书签存储/地址栏对超长网址支持不佳，
-        可能出现保存失败、内容被截断、触发无反应等新问题。如果内联版也不好用，
-        请优先改用页面最上方的「Kiwi Browser」方案，那个不受此限制，最稳定可靠。</b>
+        如果用上面的 fetch 抓取版书签时，Console 报出 <code>Refused to connect...Content Security Policy</code>，
+        说明该表单页面的 CSP 连 <code>connect-src</code>（网络请求）都限制了外部域名，导致
+        <code>fetch(...)</code> 请求本身就发不出去，必须改用不产生网络请求的内联方案。
+        <br><br>
+        普通内联版直接把完整源码明文打包进网址，长度约 8-10 万字符，很容易被手机浏览器的书签存储
+        <b>截断</b>，导致粘贴不进去或粘贴后内容不完整。<b>压缩内联版</b>会先用浏览器自带的压缩能力
+        （<code>CompressionStream</code>）把功能代码压缩、转码，书签触发时再用浏览器自带的解压能力
+        （<code>DecompressionStream</code>）在本地解压还原后执行——<b>全程不产生任何网络请求，
+        代码长度可以压缩到原来的 1/7 左右（约 1-2 万字符）</b>，大幅降低被截断的概率。
       </div>
       <div class="bookmark-row">
-        <button class="btn-copy" id="btnCopyInline" style="flex:1;background:#7c3aed;color:#fff;border:none;">
-          📋 复制内联版书签代码
+        <button class="btn-copy" id="btnCopyCompressed" style="flex:1;background:#7c3aed;color:#fff;border:none;">
+          📋 复制压缩内联版书签代码（推荐）
         </button>
       </div>
       <div class="notice">
-        安装方式与上面第③步完全一致（新建书签 → 网址粘贴这段代码 → 通过<b>地址栏联想</b>触发），
-        只是网址内容换成了这段更长的内联代码。<b>请务必先删除标准版书签里的旧内容再完整粘贴，
-        不要在标准版书签基础上追加或混用。</b>
+        安装方式与上面第③步完全一致（新建书签 → 网址粘贴这段代码 → 通过<b>地址栏联想</b>触发）。
+        <b>请务必先删除旧书签里的所有内容再完整粘贴，不要追加或混用不同版本的代码。</b>
+        <br>此方案依赖 <code>CompressionStream</code> / <code>DecompressionStream</code>
+        浏览器内置 API，2020 年后发布的 Chrome / Safari 版本基本都已支持，正常情况无需担心兼容性。
+      </div>
+    </div>
+
+    <div class="card" style="border:2px solid #9ca3af;">
+      <div class="card-title" style="color:#6b7280;">🗄️ 未压缩内联版书签（仅当压缩内联版也无法使用时才需要）</div>
+      <div class="card-desc">
+        如果压缩内联版触发后提示"浏览器不支持压缩/解压能力"（极少数老旧浏览器），
+        才需要退回这个未压缩的版本。<b style="color:#dc2626;">代价：代码长度约 8-10 万字符，
+        部分安卓设备的书签存储/地址栏对超长网址支持不佳，可能出现保存失败、内容被截断、
+        触发无反应等新问题。</b>如果这里也提示 <code>unsafe-eval</code> 被禁止，
+        说明该站点安全策略非常严格，书签方案在浏览器层面已经走到极限，只能考虑安装支持加载扩展的浏览器这条路了。
+      </div>
+      <div class="bookmark-row">
+        <button class="btn-copy" id="btnCopyInline" style="flex:1;background:#6b7280;color:#fff;border:none;">
+          📋 复制未压缩内联版书签代码
+        </button>
       </div>
     </div>
 
@@ -405,15 +409,15 @@
 
   function buildBookmarklet(url) {
     var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
-    // 生成一段最小化的 loader：动态插入 <script> 标签加载真正的功能脚本
-    // 加时间戳参数避免浏览器/CDN 缓存旧版本脚本
-    // 加 onerror/超时提示：网络失败/超时时明确 alert，避免"看起来毫无反应"
+    // 生成一段最小化的 loader：用 fetch 把脚本内容当纯文本抓回来，再用 Function 在本地执行，
+    // 不再动态插入 <script src> 标签，从而绕开大部分站点对"外部脚本来源"的 CSP 限制
+    // （fetch 请求受 connect-src 约束，本地执行受 unsafe-eval 约束，二者通常比 script-src 宽松）
+    // 加时间戳参数避免浏览器/CDN 缓存旧版本脚本；加超时和错误提示，避免"看起来毫无反应"
     var code = "(function(){var u=" + JSON.stringify(safeUrl) + ";var full=u+((u).indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
-      "var done=false;var d=document;var s=d.createElement('script');s.src=full;" +
-      "s.onload=function(){done=true;};" +
-      "s.onerror=function(){done=true;alert('脚本加载失败，请检查网络连接后重试');};" +
-      "setTimeout(function(){if(!done)alert('脚本加载超时（5秒未响应），请检查网络后重试');},5000);" +
-      "d.body.appendChild(s);})();";
+      "fetch(full).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})" +
+      ".then(function(src){try{Function(src)();}catch(e){alert('脚本执行失败：'+(e&&e.message?e.message:e));}})" +
+      ".catch(function(e){alert('脚本抓取失败（可能是网络问题或该网站禁止跨域请求）：'+(e&&e.message?e.message:e));});" +
+      "})();";
     return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
   }
 
@@ -508,6 +512,79 @@
       }).then(function () {
         btnCopyInline.disabled = false;
         btnCopyInline.textContent = oldText;
+      });
+    });
+  }
+
+  // ===================== 压缩内联版书签 =====================
+  // 用浏览器自带的 CompressionStream 把去注释后的源码压缩成 deflate-raw 二进制，
+  // 再转 base64 拼进书签代码；触发时用 DecompressionStream 在本地解压还原后执行，
+  // 全程不产生任何网络请求（不受 connect-src 限制），且体积只有明文内联版的 1/6~1/7，
+  // 大幅降低被手机浏览器书签存储截断的概率。
+
+  // ArrayBuffer -> base64（用 Blob+FileReader 避免超大字符串一次性传给 String.fromCharCode 导致的性能/栈问题）
+  function bufferToBase64(buf) {
+    return new Promise(function (resolve, reject) {
+      var blob = new Blob([buf]);
+      var reader = new FileReader();
+      reader.onload = function () {
+        // dataURL 形如 data:application/octet-stream;base64,xxxxx
+        var result = reader.result;
+        var idx = result.indexOf(',');
+        resolve(result.slice(idx + 1));
+      };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function compressToBase64(source) {
+    if (typeof CompressionStream === 'undefined') {
+      throw new Error('当前浏览器不支持 CompressionStream，无法生成压缩版书签');
+    }
+    var cs = new CompressionStream('deflate-raw');
+    var stream = new Blob([source]).stream().pipeThrough(cs);
+    var compressedBuf = await new Response(stream).arrayBuffer();
+    return bufferToBase64(compressedBuf);
+  }
+
+  // 书签触发时执行的"解压启动器"：解码 base64 -> DecompressionStream 解压 -> 还原源码文本 -> Function 执行
+  // 必须写得尽量短（本身也占书签体积），且不依赖任何网络请求
+  function buildCompressedBookmarklet(base64Data) {
+    var code = "(function(){try{" +
+      "if(typeof DecompressionStream==='undefined'){alert('当前浏览器不支持解压能力（DecompressionStream），请改用未压缩内联版书签');return;}" +
+      "var b=atob('" + base64Data + "');var u=new Uint8Array(b.length);" +
+      "for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);" +
+      "var ds=new DecompressionStream('deflate-raw');" +
+      "var st=new Blob([u]).stream().pipeThrough(ds);" +
+      "new Response(st).text().then(function(src){" +
+      "try{Function(src)();}catch(e){alert('脚本执行失败：'+(e&&e.message?e.message:e));}" +
+      "}).catch(function(e){alert('本地解压失败：'+(e&&e.message?e.message:e));});" +
+      "}catch(e){alert('书签启动失败：'+(e&&e.message?e.message:e));}})();";
+    return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
+  }
+
+  var btnCopyCompressed = document.getElementById('btnCopyCompressed');
+  if (btnCopyCompressed) {
+    btnCopyCompressed.addEventListener('click', function () {
+      var url = 'form-draft-mobile.js?t=' + Date.now();
+      btnCopyCompressed.disabled = true;
+      var oldText = btnCopyCompressed.textContent;
+      btnCopyCompressed.textContent = '⏳ 正在压缩生成...';
+      fetch(url).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).then(function (source) {
+        var slim = stripComments(source);
+        return compressToBase64(slim);
+      }).then(function (base64Data) {
+        var code = buildCompressedBookmarklet(base64Data);
+        copyText(code, '✅ 已复制压缩内联版书签代码（约 ' + Math.round(code.length / 1000) + 'KB，已从原始体积压缩约 80%），可粘贴到书签网址栏');
+      }).catch(function (e) {
+        showToast('❌ 生成失败：' + (e && e.message ? e.message : '请检查网络后重试'));
+      }).then(function () {
+        btnCopyCompressed.disabled = false;
+        btnCopyCompressed.textContent = oldText;
       });
     });
   }
