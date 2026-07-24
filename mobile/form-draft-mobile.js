@@ -1248,11 +1248,11 @@
     return data;
   }
 
-  function saveDraft() {
+  function saveDraft(silent) {
     var key = getDraftKey();
     var data = collectFormData();
     if (Object.keys(data).length === 0) {
-      showToastMsg('⚠️ 未检测到可保存的表单内容', 'warning');
+      if (!silent) showToastMsg('⚠️ 未检测到可保存的表单内容', 'warning');
       return Promise.resolve();
     }
 
@@ -1267,9 +1267,11 @@
     var obj = {};
     obj[key] = entry;
     return storageSet(obj).then(function () {
-      showToastMsg('✅ 草稿已保存（' + entry.fieldCount + ' 个字段）', 'success');
+      // 自动保存（静默模式）不弹 toast，避免用户填表过程中被频繁打扰；
+      // 只有用户主动点悬浮球「保存草稿」按钮时才提示保存结果
+      if (!silent) showToastMsg('✅ 草稿已保存（' + entry.fieldCount + ' 个字段）', 'success');
     }).catch(function () {
-      showToastMsg('❌ 草稿保存失败（存储空间不足或隐私模式）', 'error');
+      if (!silent) showToastMsg('❌ 草稿保存失败（存储空间不足或隐私模式）', 'error');
     });
   }
 
@@ -1667,12 +1669,78 @@
     });
   }
 
+  // ========================= 自动保存监听 =========================
+  // 点击书签后自动挂载，不需要用户再点悬浮球上的"保存草稿"按钮。
+  // 参考桌面插件版 content.js 的 attachListeners()/debounceSave() 逻辑：
+  // 输入/选择变化时防抖保存，页面隐藏或即将卸载时兜底保存一次。
+
+  var autoWatchStarted = false;
+  var saveTimer = null;
+
+  function debounceAutoSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      if (isRestoring) return; // 恢复过程中触发的 input/change 事件不应该被当成用户编辑而保存
+      saveDraft(true); // 静默保存，不打扰用户
+    }, 600);
+  }
+
+  function startAutoWatch() {
+    if (autoWatchStarted) return;
+    autoWatchStarted = true;
+
+    document.addEventListener('input', function (e) {
+      var tag = e.target && e.target.tagName && e.target.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') debounceAutoSave();
+    }, true);
+
+    document.addEventListener('change', function (e) {
+      var tag = e.target && e.target.tagName && e.target.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') debounceAutoSave();
+    }, true);
+
+    // Radio / Checkbox / 下拉 Picker 选项 / 图片上传等自定义组件点击后没有原生 input 事件，
+    // 需要单独监听点击并延迟一小段时间等组件内部状态更新完成后再保存
+    document.addEventListener('click', function (e) {
+      var el = e.target;
+      if (!el) return;
+      if (el.tagName === 'INPUT' && (el.type === 'radio' || el.type === 'checkbox')) {
+        setTimeout(debounceAutoSave, 100);
+        return;
+      }
+      if (el.closest && el.closest('label.mtd-prime-radio, .mtd-prime-radio-group-item, [class*="radio"]')) {
+        setTimeout(debounceAutoSave, 200);
+        return;
+      }
+      if (el.closest && el.closest('[class*="option"]:not([class*="disabled"])')) {
+        setTimeout(debounceAutoSave, 500);
+        return;
+      }
+      if (el.closest && el.closest('.JMUpload, .form-ui-upload, [class*="jm-upload"], [class*="upload"]')) {
+        setTimeout(debounceAutoSave, 2000);
+        return;
+      }
+    }, true);
+
+    // 用户切走标签页/锁屏/最小化时兜底保存一次（静默）
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') saveDraft(true);
+    });
+
+    // 页面即将被关闭/跳转前兜底保存一次（静默，同步执行，尽量赶在页面卸载前完成）
+    window.addEventListener('beforeunload', function () { saveDraft(true); });
+  }
+
   // ========================= 初始化 =========================
 
   try {
     injectStyles();
     createBar();
-    showToastMsg('🧰 表单草稿工具已加载', 'info');
+    startAutoWatch();
+    // 点击书签后自动尝试恢复上次草稿，不需要用户再点悬浮球上的"恢复草稿"按钮
+    restoreDraft().catch(function (e) {
+      console.error('[FormDraftMobile] 自动恢复草稿失败:', e);
+    });
   } catch (e) {
     // 兜底：任何初始化异常都要让用户看得到，而不是静默失败（悬浮球不出现且无任何提示）
     try {
