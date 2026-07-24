@@ -400,6 +400,11 @@
   'use strict';
 
   var DEFAULT_SCRIPT_URL = 'https://msstest.vip.sankuai.com/static-test01/com.sankuai.plus.catpaw.fedeploy-swimlane-75f6df11/mobile/form-draft-mobile.js';
+  // CatPaw Deploy 提供的 CORS 代理服务：msstest.vip.sankuai.com 等静态资源域名本身不带
+  // Access-Control-Allow-Origin 响应头，直连 fetch 会被浏览器同源策略拦截（表现为"脚本抓取失败"）。
+  // 代理服务会在转发响应时补上 CORS 头，从而让 fetch 能正常拿到脚本内容。
+  // 代理域名同样属于 *.sankuai.com，一般也在企业内部页面的 CSP connect-src 白名单内。
+  var CORS_PROXY = 'https://catpaw-deploy.ee.test.sankuai.com/proxy/request';
 
   var scriptUrlInput = document.getElementById('scriptUrl');
   var bmSave = document.getElementById('bmSave');
@@ -409,14 +414,19 @@
 
   function buildBookmarklet(url) {
     var safeUrl = url && url.trim() ? url.trim() : DEFAULT_SCRIPT_URL;
-    // 生成一段最小化的 loader：用 fetch 把脚本内容当纯文本抓回来，再用 Function 在本地执行，
+    // 生成一段最小化的 loader：优先通过 CORS 代理抓取脚本文本，再用 Function 在本地执行；
+    // 若代理请求失败（如代理服务下线），自动回退为直连原始地址再试一次。
     // 不再动态插入 <script src> 标签，从而绕开大部分站点对"外部脚本来源"的 CSP 限制
     // （fetch 请求受 connect-src 约束，本地执行受 unsafe-eval 约束，二者通常比 script-src 宽松）
     // 加时间戳参数避免浏览器/CDN 缓存旧版本脚本；加超时和错误提示，避免"看起来毫无反应"
-    var code = "(function(){var u=" + JSON.stringify(safeUrl) + ";var full=u+((u).indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
-      "fetch(full).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})" +
-      ".then(function(src){try{Function(src)();}catch(e){alert('脚本执行失败：'+(e&&e.message?e.message:e));}})" +
-      ".catch(function(e){alert('脚本抓取失败（可能是网络问题或该网站禁止跨域请求）：'+(e&&e.message?e.message:e));});" +
+    var code = "(function(){" +
+      "var u=" + JSON.stringify(safeUrl) + ";" +
+      "var proxy=" + JSON.stringify(CORS_PROXY) + ";" +
+      "var full=u+((u).indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
+      "function run(src){try{Function(src)();}catch(e){alert('脚本执行失败：'+(e&&e.message?e.message:e));}}" +
+      "function direct(){return fetch(full).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();});}" +
+      "fetch(proxy,{headers:{'Origin-Url':full}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(run)" +
+      ".catch(function(){direct().then(run).catch(function(e){alert('脚本抓取失败（代理与直连均失败，可能是网络问题或该网站禁止跨域请求）：'+(e&&e.message?e.message:e));});});" +
       "})();";
     return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
   }
