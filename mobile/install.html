@@ -424,9 +424,10 @@
       "var proxy=" + JSON.stringify(CORS_PROXY) + ";" +
       "var full=u+((u).indexOf('?')>-1?'&':'?')+'t='+Date.now();" +
       "function run(src){try{Function(src)();}catch(e){alert('脚本执行失败：'+(e&&e.message?e.message:e));}}" +
-      "function direct(){return fetch(full).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();});}" +
+      "function direct(e1){fetch(full).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(run)" +
+      ".catch(function(e2){alert('代理失败：'+(e1&&e1.message?e1.message:e1)+'\\n直连失败：'+(e2&&e2.message?e2.message:e2));});}" +
       "fetch(proxy,{headers:{'Origin-Url':full}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(run)" +
-      ".catch(function(){direct().then(run).catch(function(e){alert('脚本抓取失败（代理与直连均失败，可能是网络问题或该网站禁止跨域请求）：'+(e&&e.message?e.message:e));});});" +
+      ".catch(direct);" +
       "})();";
     return 'javascript:' + encodeURIComponent(code).replace(/'/g, '%27');
   }
