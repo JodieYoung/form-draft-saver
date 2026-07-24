@@ -1,0 +1,12 @@
+{
+  "name": "form-draft-saver-bookmarklet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "表单草稿助手 - 手机浏览器书签版本（Bookmarklet），无需安装 App/插件，通过浏览器书签实现表单自动保存与恢复",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "terser": "^5.31.0"
+  }
+}
